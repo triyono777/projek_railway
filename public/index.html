@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catatan - Railway</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 1.5rem; }
+    form { display: flex; gap: 8px; margin: 16px 0; }
+    input { flex: 1; padding: 10px; font-size: 1rem; }
+    button { padding: 10px 16px; font-size: 1rem; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 12px; border: 1px solid #8884; border-radius: 8px; margin-bottom: 8px; }
+    li time { display: block; font-size: .8rem; opacity: .6; margin-top: 4px; }
+    .status { font-size: .85rem; opacity: .7; }
+  </style>
+</head>
+<body>
+  <h1>Catatan Sederhana</h1>
+  <p class="status" id="status">Memuat...</p>
+  <form id="form">
+    <input id="text" placeholder="Tulis catatan..." autocomplete="off" required />
+    <button type="submit">Tambah</button>
+  </form>
+  <ul id="list"></ul>
+
+  <script>
+    const list = document.getElementById("list");
+    const statusEl = document.getElementById("status");
+    const form = document.getElementById("form");
+    const input = document.getElementById("text");
+
+    function fmt(ts) { return new Date(ts).toLocaleString("id-ID"); }
+
+    async function load() {
+      try {
+        const res = await fetch("/notes");
+        const notes = await res.json();
+        list.innerHTML = notes.map(n =>
+          `<li>${escapeHtml(n.text)}<time>${fmt(n.created_at)}</time></li>`
+        ).join("");
+        statusEl.textContent = `${notes.length} catatan`;
+      } catch (err) {
+        statusEl.textContent = "Gagal memuat: " + err.message;
+      }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      await fetch("/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      input.value = "";
+      load();
+    });
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 const express = require("express");
 const mysql = require("mysql2/promise");
+const path = require("path");
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 
 // Railway inject PORT & MYSQL_URL lewat env. WAJIB baca dari env.
 const port = process.env.PORT || 3000;
@@ -21,7 +23,7 @@ async function init() {
   `);
 }
 
-app.get("/", (_req, res) => {
+app.get("/api", (_req, res) => {
   res.json({ ok: true, service: "railway-praktek", db: "mysql" });
 });
 
