@@ -8,7 +8,8 @@ Live demo: https://api-production-d2b8.up.railway.app
 
 | Method | Path      | Fungsi                              |
 |--------|-----------|-------------------------------------|
-| GET    | `/`       | Cek service hidup                   |
+| GET    | `/`       | Frontend web catatan (UI)           |
+| GET    | `/api`    | Cek service hidup (JSON)            |
 | GET    | `/health` | Cek koneksi database                |
 | GET    | `/notes`  | List catatan                        |
 | POST   | `/notes`  | Tambah catatan `{ "text": "..." }`  |
