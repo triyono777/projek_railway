@@ -1,51 +1,54 @@
 const express = require("express");
-const { Pool } = require("pg");
+const mysql = require("mysql2/promise");
 
 const app = express();
 app.use(express.json());
 
-// Railway inject PORT & DATABASE_URL lewat env. WAJIB baca dari env.
+// Railway inject PORT & MYSQL_URL lewat env. WAJIB baca dari env.
 const port = process.env.PORT || 3000;
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const dbUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
+
+const pool = mysql.createPool(dbUrl);
 
 // Buat tabel saat start (praktek sederhana; produksi pakai migrasi)
 async function init() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS notes (
-      id SERIAL PRIMARY KEY,
+      id INT AUTO_INCREMENT PRIMARY KEY,
       text TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT now()
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 }
 
 app.get("/", (_req, res) => {
-  res.json({ ok: true, service: "railway-praktek" });
+  res.json({ ok: true, service: "railway-praktek", db: "mysql" });
 });
 
 // Health + cek koneksi DB
 app.get("/health", async (_req, res) => {
   try {
-    const r = await pool.query("SELECT now()");
-    res.json({ ok: true, db_time: r.rows[0].now });
+    const [rows] = await pool.query("SELECT NOW() AS now");
+    res.json({ ok: true, db_time: rows[0].now });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
 
 app.get("/notes", async (_req, res) => {
-  const r = await pool.query("SELECT * FROM notes ORDER BY id DESC");
-  res.json(r.rows);
+  const [rows] = await pool.query("SELECT * FROM notes ORDER BY id DESC");
+  res.json(rows);
 });
 
 app.post("/notes", async (req, res) => {
   const text = (req.body?.text || "").trim();
   if (!text) return res.status(400).json({ error: "field 'text' wajib" });
-  const r = await pool.query(
-    "INSERT INTO notes (text) VALUES ($1) RETURNING *",
+  const [result] = await pool.query(
+    "INSERT INTO notes (text) VALUES (?)",
     [text]
   );
-  res.status(201).json(r.rows[0]);
+  const [rows] = await pool.query("SELECT * FROM notes WHERE id = ?", [result.insertId]);
+  res.status(201).json(rows[0]);
 });
 
 init()

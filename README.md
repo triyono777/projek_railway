@@ -1,51 +1,50 @@
-# Praktek Railway - Deploy Backend + Postgres (Pertemuan 6)
+# Praktek Railway - Catatan Sederhana + MySQL (Pertemuan 6)
 
-Backend Express sederhana + database Postgres, deploy ke Railway pakai **Railway CLI**.
+Backend Express sederhana (aplikasi catatan) + database **MySQL**, deploy ke Railway pakai **Railway CLI**.
 
 ## Endpoint
 
-| Method | Path      | Fungsi                       |
-|--------|-----------|------------------------------|
-| GET    | `/`       | Cek service hidup            |
-| GET    | `/health` | Cek koneksi database         |
-| GET    | `/notes`  | List catatan                 |
-| POST   | `/notes`  | Tambah catatan `{ "text": "..." }` |
+| Method | Path      | Fungsi                              |
+|--------|-----------|-------------------------------------|
+| GET    | `/`       | Cek service hidup                   |
+| GET    | `/health` | Cek koneksi database                |
+| GET    | `/notes`  | List catatan                        |
+| POST   | `/notes`  | Tambah catatan `{ "text": "..." }`  |
 
 ## Jalankan Lokal
 
 ```bash
 npm install
-cp .env.example .env      # isi DATABASE_URL
+cp .env.example .env      # isi MYSQL_URL
 npm start
 ```
 
 ## Deploy ke Railway (CLI)
 
-1. Install & login:
-   ```bash
-   npm i -g @railway/cli
-   railway login
-   ```
-2. Init project di folder ini:
+Asumsi sudah `railway login`.
+
+1. Init project di folder ini:
    ```bash
    railway init
    ```
-3. Tambah database Postgres:
+2. Tambah database MySQL:
    ```bash
-   railway add          # pilih PostgreSQL
+   railway add --database mysql
    ```
-4. Sambungkan `DATABASE_URL` (Railway sediakan variabelnya otomatis dari service Postgres). Cek:
+3. Hubungkan service backend ke database. Railway MySQL menyediakan variabel `MYSQL_URL`. Referensikan ke service backend:
    ```bash
+   # via dashboard: Variables > Add Reference > MYSQL_URL
+   # atau cek variabel yang ada:
    railway variables
    ```
-5. Deploy:
+4. Deploy kode:
    ```bash
    railway up
    ```
-6. Buat domain publik & uji:
+5. Buat domain publik & pantau log:
    ```bash
    railway domain
-   railway logs         # pantau log
+   railway logs
    ```
 
 ## Uji Endpoint
@@ -60,7 +59,7 @@ curl https://<domain>.up.railway.app/notes
 ## Catatan Sering Gagal Deploy
 
 - Port **wajib** baca `process.env.PORT` (sudah di `index.js`).
-- `DATABASE_URL` belum di-set di service.
-- Start command salah — sini pakai `npm start`.
+- `MYSQL_URL` belum di-referensikan ke service backend.
+- Start command salah — di sini pakai `npm start`.
 - Lupa buat tabel di db cloud (di sini auto lewat `init()`).
 - Jangan commit `.env` / secret ke repo publik.
